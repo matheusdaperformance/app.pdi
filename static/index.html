@@ -1,1 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>PDI — Performance Máxima</title>
+<style>
+  :root {
+    --purple: #6d5ce8; --purple-bg: #f1eefd;
+    --green: #1f9d55; --green-bg: #e7f8ee;
+    --amber: #b7791f; --amber-bg: #fdf3e0;
+    --border: #e3e1e8; --text: #232028; --text-secondary: #6b6672;
+    --surface: #faf9fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #fff; color: var(--text); margin: 0; padding: 0;
+  }
+  .app { max-width: 760px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 20px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px; margin-bottom: 12px;
+  }
+  .card.clickable { cursor: pointer; transition: border-color .15s; }
+  .card.clickable:hover { border-color: var(--purple); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .between { justify-content: space-between; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; background: var(--purple-bg); color: var(--purple);
+    display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0;
+  }
+  .name { font-weight: 600; font-size: 14px; margin: 0; }
+  .meta { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
+  .badge {
+    font-size: 11px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; font-weight: 600;
+  }
+  .badge.green { background: var(--green-bg); color: var(--green); }
+  .badge.amber { background: var(--amber-bg); color: var(--amber); }
+  .badge.gray { background: #eee; color: var(--text-secondary); }
+  button {
+    font: inherit; border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px;
+    font-weight: 600; cursor: pointer; background: var(--purple); color: white;
+  }
+  button.secondary { background: #eee; color: var(--text); }
+  button.ghost { background: transparent; color: var(--purple); padding: 6px 8px; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select {
+    font: inherit; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; width: 100%;
+  }
+  label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; margin-top: 10px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .back { color: var(--purple); font-size: 13px; cursor: pointer; margin-bottom: 12px; display: inline-block; }
+  .section-title { font-size: 13px; color: var(--text-secondary); margin: 20px 0 8px; }
+  .progress { height: 6px; background: #eee; border-radius: 99px; overflow: hidden; margin: 8px 0 16px; }
+  .progress-fill { height: 100%; background: var(--purple); }
+  .banner {
+    background: var(--purple-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+    font-size: 13px; color: var(--purple); font-weight: 500;
+  }
+  .tag {
+    font-size: 11px; background: var(--purple-bg); color: var(--purple); padding: 2px 8px;
+    border-radius: 6px; flex-shrink: 0;
+  }
+  .acao-como { font-size: 12px; color: var(--text-secondary); margin: 4px 0 2px; }
+  .status-select { width: auto; padding: 5px 8px; font-size: 12px; }
+  .empty { text-align: center; color: var(--text-secondary); font-size: 13px; padding: 30px 0; }
+  .result-box { border-radius: 12px; padding: 14px; margin: 12px 0; }
+  .result-box.evoluiu { background: var(--green-bg); color: var(--green); }
+  .result-box.manteve, .result-box.piorou { background: var(--amber-bg); color: var(--amber); }
 
+  .slider-row { margin-bottom: 18px; }
+  .slider-row .slider-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .slider-row .slider-label { font-size: 13px; font-weight: 600; }
+  .slider-row .slider-value { font-size: 15px; font-weight: 700; color: var(--purple); min-width: 28px; text-align: right; }
+  input[type=range] {
+    -webkit-appearance: none; width: 100%; height: 4px; border-radius: 4px;
+    background: linear-gradient(to right, var(--purple) 0%, var(--purple) 50%, #e3e1e8 50%, #e3e1e8 100%);
+    padding: 0; margin: 8px 0;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: white; border: 3px solid var(--purple); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%; background: white; border: 3px solid var(--purple); cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">Carregando…</div>
+
+<script>
+const API = window.location.origin;
+let state = { view: "dashboard", lojaId: null, vendedorId: null, ciclos: [] };
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+  });
+  if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.detail || res.statusText); }
+  return res.status === 204 ? null : res.json();
+}
+
+const FASES = ["abordagem", "sondagem", "oferta", "negociação", "fechamento", "pós-venda"];
+const FASE_LABELS = {
+  "abordagem": "Aborde Positivamente",
+  "sondagem": "Faça Perguntas",
+  "oferta": "Ofereça uma Demonstração Envolvente",
+  "negociação": "Negocie e Neutralize Objeções",
+  "fechamento": "Tome Iniciativa e Feche a Venda",
+  "pós-venda": "Estenda o Relacionamento",
+};
+const CAUSAS = ["imperícia", "imprudência", "negligência"];
+const PERFIS = ["campeão", "inconstante", "estável_abaixo_meta", "grupo_desenvolvimento"];
+
+function iniciais(nome) { return nome.split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase(); }
+
+function slidersRaioX(prefixo, valoresIniciais = {}) {
+  return FASES.map(f => {
+    const chave = { "pós-venda": "posvenda", "negociação": "negociacao" }[f] || f;
+    const valorInicial = valoresIniciais[chave] ?? 5;
+    return `
+      <div class="slider-row">
+        <div class="slider-head">
+          <span class="slider-label">${FASE_LABELS[f]}</span>
+          <span class="slider-value" id="${prefixo}-${f}-valor">${valorInicial}</span>
+        </div>
+        <input type="range" min="0" max="10" step="0.5" value="${valorInicial}"
+          id="${prefixo}-${f}"
+          oninput="atualizarSlider('${prefixo}', '${f}', this.value)" />
+      </div>
+    `;
+  }).join("");
+}
+
+function atualizarSlider(prefixo, fase, valor) {
+  document.getElementById(`${prefixo}-${fase}-valor`).textContent = valor;
+  const input = document.getElementById(`${prefixo}-${fase}`);
+  const pct = (valor / 10) * 100;
+  input.style.background = `linear-gradient(to right, var(--purple) 0%, var(--purple) ${pct}%, #e3e1e8 ${pct}%, #e3e1e8 100%)`;
+}
+
+function radarChartSVG(medias) {
+  const size = 320, cx = size / 2, cy = size / 2, maxR = 105;
+  const n = FASES.length;
+  const angulo = i => (-90 + i * (360 / n)) * Math.PI / 180;
+  const ponto = (i, valor) => {
+    const r = (valor / 10) * maxR;
+    return [cx + r * Math.cos(angulo(i)), cy + r * Math.sin(angulo(i))];
+  };
+
+  let grid = "";
+  [2, 4, 6, 8, 10].forEach(nivel => {
+    const pts = FASES.map((_, i) => ponto(i, nivel).join(",")).join(" ");
+    grid += `<polygon points="${pts}" fill="none" stroke="#e3e1e8" stroke-width="1"/>`;
+  });
+  FASES.forEach((_, i) => {
+    const [x, y] = ponto(i, 10);
+    grid += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e3e1e8" stroke-width="1"/>`;
+  });
+
+  const valores = FASES.map((f, i) => {
+    const chave = { "pós-venda": "posvenda", "negociação": "negociacao" }[f] || f;
+    return medias[chave] ?? 0;
+  });
+  const poligono = FASES.map((_, i) => ponto(i, valores[i]).join(",")).join(" ");
+
+  const labels = FASES.map((f, i) => {
+    const r = maxR + 42;
+    const x = cx + r * Math.cos(angulo(i));
+    const y = cy + r * Math.sin(angulo(i));
+    const anchor = Math.abs(Math.cos(angulo(i))) < 0.3 ? "middle" : (Math.cos(angulo(i)) > 0 ? "start" : "end");
+    const palavras = FASE_LABELS[f].split(" ");
+    const linhas = palavras.length > 2
+      ? [palavras.slice(0, Math.ceil(palavras.length / 2)).join(" "), palavras.slice(Math.ceil(palavras.length / 2)).join(" ")]
+      : [FASE_LABELS[f]];
+    return linhas.map((linha, li) =>
+      `<text x="${x}" y="${y + li * 12}" font-size="10.5" fill="#6b6672" text-anchor="${anchor}">${linha}</text>`
+    ).join("");
+  }).join("");
+
+  return `
+    <svg viewBox="0 0 ${size} ${size + 30}" width="100%" style="max-width:400px;display:block;margin:0 auto;">
+      ${grid}
+      <polygon points="${poligono}" fill="#6d5ce8" fill-opacity="0.25" stroke="#6d5ce8" stroke-width="2"/>
+      ${valores.map((v, i) => { const [x, y] = ponto(i, v); return `<circle cx="${x}" cy="${y}" r="3" fill="#6d5ce8"/>`; }).join("")}
+      ${labels}
+    </svg>
+  `;
+}
+
+async function ensureLoja() {
+  let lojas = await api("/lojas");
+  if (lojas.length === 0) {
+    const loja = await api("/lojas", { method: "POST", body: JSON.stringify({ nome: "Loja Centro" }) });
+    lojas = [loja];
+  }
+  state.lojaId = lojas[0].id;
+  state.lojaNome = lojas[0].nome;
+}
+
+async function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "Carregando…";
+  try {
+    if (!state.lojaId) await ensureLoja();
+    if (state.view === "dashboard") await renderDashboard();
+    else if (state.view === "vendedor") await renderVendedor();
+  } catch (e) {
+    app.innerHTML = `<div class="empty">Erro: ${e.message}<br><br><button onclick="render()">Tentar de novo</button></div>`;
+  }
+}
+
+// ---------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------
+
+async function renderDashboard() {
+  const dash = await api(`/dashboard/loja/${state.lojaId}`);
+  const medias = await api(`/dashboard/loja/${state.lojaId}/raiox-medio`).catch(() => ({}));
+  const sugestoes = await api(`/lojas/${state.lojaId}/acoes-coletivas/sugestoes`).catch(() => []);
+  const semPdi = dash.total_vendedores - dash.com_pdi_ativo;
+
+  let html = `
+    <h1>${state.lojaNome}</h1>
+    <p class="subtitle">Visão geral do time</p>
+
+    <div class="grid3" style="margin-bottom:16px;">
+      <div class="card" style="text-align:center;">
+        <p class="meta" style="margin:0;">Cadastrados</p>
+        <p style="font-size:26px;font-weight:700;margin:4px 0 0;">${dash.total_vendedores}</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <p class="meta" style="margin:0;">Com PDI</p>
+        <p style="font-size:26px;font-weight:700;margin:4px 0 0;color:var(--green);">${dash.com_pdi_ativo}</p>
+      </div>
+      <div class="card" style="text-align:center;">
+        <p class="meta" style="margin:0;">Sem PDI</p>
+        <p style="font-size:26px;font-weight:700;margin:4px 0 0;color:var(--amber);">${semPdi}</p>
+      </div>
+    </div>
+
+    <div class="row" style="gap:10px;margin-bottom:20px;">
+      <button onclick="mostrarFormCadastro()">+ Cadastrar vendedor</button>
+      <button class="secondary" onclick="mostrarSeletorDiagnostico(dash)" id="btn-iniciar-diagnostico">Iniciar diagnóstico</button>
+    </div>
+    <div id="form-cadastro" style="display:none;" class="card">
+      <div class="row">
+        <input id="novo-vendedor-nome" placeholder="Nome do vendedor" />
+        <button onclick="criarVendedor()">Adicionar</button>
+      </div>
+    </div>
+    <div id="seletor-diagnostico" style="display:none;" class="card">
+      <label>Escolha o vendedor</label>
+      <select id="select-vendedor-diagnostico">
+        ${dash.vendedores.map(v => `<option value="${v.vendedor_id}">${v.nome}</option>`).join("")}
+      </select>
+      <button style="margin-top:10px;" onclick="abrirVendedor(document.getElementById('select-vendedor-diagnostico').value)">Ir para diagnóstico</button>
+    </div>
+
+    <div class="section-title" style="margin-top:24px;">Média do time — Raio-X</div>
+    <div class="card">
+      ${dash.total_vendedores === 0 ? '<p class="empty">Cadastre vendedores e aplique o Raio-X para ver o radar do time.</p>' : radarChartSVG(medias)}
+    </div>
+  `;
+
+  if (sugestoes.length > 0) {
+    html += sugestoes.map(s => `
+      <div class="banner">👥 ${FASE_LABELS[s.fase_gap] || s.fase_gap}: ${s.ferramenta} em comum — considere fazer em grupo com: ${s.vendedores.join(", ")}</div>
+    `).join("");
+  }
+
+  html += `<div class="section-title">Time (${dash.vendedores.length})</div>`;
+
+  if (dash.vendedores.length === 0) {
+    html += `<div class="empty">Nenhum vendedor cadastrado ainda.</div>`;
+  } else {
+    html += dash.vendedores.map(v => `
+      <div class="card clickable" onclick="abrirVendedor('${v.vendedor_id}')">
+        <div class="row between">
+          <div class="row">
+            <div class="avatar">${iniciais(v.nome)}</div>
+            <div>
+              <p class="name">${v.nome}</p>
+              <p class="meta">${v.tem_pdi_ativo ? "Gap: " + (FASE_LABELS[v.fase_gap] || v.fase_gap) : "Sem diagnóstico neste ciclo"}</p>
+            </div>
+          </div>
+          <span class="badge ${v.tem_pdi_ativo ? "green" : "gray"}">${v.tem_pdi_ativo ? "PDI ativo" : "Pendente"}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("app").innerHTML = html;
+}
+
+function mostrarFormCadastro() {
+  document.getElementById("seletor-diagnostico").style.display = "none";
+  const el = document.getElementById("form-cadastro");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function mostrarSeletorDiagnostico() {
+  document.getElementById("form-cadastro").style.display = "none";
+  const el = document.getElementById("seletor-diagnostico");
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+async function criarVendedor() {
+  const nome = document.getElementById("novo-vendedor-nome").value.trim();
+  if (!nome) return;
+  await api("/vendedores", { method: "POST", body: JSON.stringify({ loja_id: state.lojaId, nome }) });
+  render();
+}
+
+function abrirVendedor(id) {
+  state.vendedorId = id;
+  state.view = "vendedor";
+  render();
+}
+
+function voltarDashboard() {
+  state.view = "dashboard";
+  state.vendedorId = null;
+  render();
+}
+
+// ---------------------------------------------------------------------
+// Tela do vendedor: raio-x, gerar PDI, ações, revisão
+// ---------------------------------------------------------------------
+
+async function renderVendedor() {
+  const vendedores = await api(`/lojas/${state.lojaId}/vendedores`);
+  const vendedor = vendedores.find(v => v.id === state.vendedorId);
+  const ciclos = await api(`/vendedores/${state.vendedorId}/ciclos`);
+  const raiox = await api(`/vendedores/${state.vendedorId}/raiox`);
+  const cicloAtivo = ciclos.find(c => c.status === "ativo");
+
+  let html = `
+    <span class="back" onclick="voltarDashboard()">← voltar</span>
+    <div class="row" style="margin-bottom:16px;">
+      <div class="avatar">${iniciais(vendedor.nome)}</div>
+      <div><h1 style="margin:0;">${vendedor.nome}</h1></div>
+    </div>
+  `;
+
+  if (cicloAtivo) {
+    html += await renderCiclo(cicloAtivo);
+  } else {
+    html += renderFormNovoDiagnostico(raiox);
+  }
+
+  if (ciclos.filter(c => c.status === "encerrado").length > 0) {
+    html += `<div class="section-title">Histórico de ciclos</div>`;
+    html += ciclos.filter(c => c.status === "encerrado").map(c => `
+      <div class="card">
+        <div class="row between">
+          <span>Ciclo ${c.numero_ciclo} — ${FASE_LABELS[c.fase_gap] || c.fase_gap}</span>
+          <span class="badge ${c.resultado_final === "evoluiu" ? "green" : "amber"}">${c.resultado_final}</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("app").innerHTML = html;
+}
+
+function renderFormNovoDiagnostico(raiox) {
+  const ultimoRaiox = raiox[0];
+  return `
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">1. Raio-X</div>
+      ${slidersRaioX("raiox")}
+      <button style="margin-top:6px;" onclick="registrarRaiox()">Salvar Raio-X</button>
+      ${ultimoRaiox ? `<p class="meta" style="margin-top:8px;">Última avaliação: ${new Date(ultimoRaiox.data_avaliacao).toLocaleDateString("pt-BR")}</p>` : ""}
+    </div>
+
+    <div class="card">
+      <div class="section-title" style="margin-top:0;">2. Causa raiz (Matheus — versão manual por enquanto)</div>
+      <label>Causa identificada</label>
+      <select id="causa-raiz">${CAUSAS.map(c => `<option value="${c}">${c}</option>`).join("")}</select>
+      <label>Perfil do vendedor</label>
+      <select id="perfil-vendedor">${PERFIS.map(p => `<option value="${p}">${p.replace(/_/g, " ")}</option>`).join("")}</select>
+      <button style="margin-top:14px;" onclick="gerarPdi()">Gerar PDI</button>
+    </div>
+  `;
+}
+
+async function registrarRaiox() {
+  const payload = {};
+  for (const f of FASES) {
+    const campo = { "pós-venda": "posvenda", "negociação": "negociacao" }[f] || f;
+    const valor = document.getElementById(`raiox-${f}`).value;
+    payload[`score_${campo}`] = valor ? parseFloat(valor) : 5;
+  }
+  await api(`/vendedores/${state.vendedorId}/raiox`, { method: "POST", body: JSON.stringify(payload) });
+  render();
+}
+
+async function gerarPdi() {
+  const causa_raiz = document.getElementById("causa-raiz").value;
+  const perfil_vendedor = document.getElementById("perfil-vendedor").value;
+  try {
+    await api(`/vendedores/${state.vendedorId}/ciclos`, {
+      method: "POST", body: JSON.stringify({ causa_raiz, perfil_vendedor }),
+    });
+    render();
+  } catch (e) {
+    alert("Erro ao gerar PDI: " + e.message);
+  }
+}
+
+async function renderCiclo(ciclo) {
+  const detalhe = await api(`/ciclos/${ciclo.id}`);
+  const diasRestantes = Math.max(0, Math.ceil((new Date(detalhe.data_fim) - new Date()) / 86400000));
+
+  let html = `
+    <div class="card">
+      <div class="row between">
+        <span class="badge purple">Ciclo ${detalhe.numero_ciclo}</span>
+        <span class="meta">${diasRestantes} dias restantes</span>
+      </div>
+      <p class="meta" style="margin-top:8px;">Gap: <b>${FASE_LABELS[detalhe.fase_gap] || detalhe.fase_gap}</b> · Causa: <b>${detalhe.causa_raiz}</b></p>
+    </div>
+    <div class="section-title">Plano de ação</div>
+  `;
+
+  html += detalhe.acoes.map(a => `
+    <div class="card">
+      <div class="row between">
+        <span class="name">${a.o_que}</span>
+        <span class="tag">${a.indicador_impactado}</span>
+      </div>
+      <p class="acao-como"><b>Como:</b> ${a.como}</p>
+      <p class="acao-como"><b>Quando:</b> ${a.quando}</p>
+      <select class="status-select" onchange="atualizarStatus('${detalhe.id}','${a.id}', this.value)">
+        ${["pendente", "em_andamento", "concluida", "nao_realizada"].map(s =>
+          `<option value="${s}" ${s === a.status ? "selected" : ""}>${s.replace(/_/g, " ")}</option>`
+        ).join("")}
+      </select>
+    </div>
+  `).join("");
+
+  html += `
+    <div class="section-title">Revisar ciclo</div>
+    <div class="card">
+      <p class="meta" style="margin-top:0;">Lance o novo Raio-X para fechar o ciclo e ver o resultado.</p>
+      ${slidersRaioX("revisao")}
+      <label>Se evoluiu, qual o próximo maior gap?</label>
+      <select id="novo-gap">${FASES.map(f => `<option value="${f}">${FASE_LABELS[f]}</option>`).join("")}</select>
+      <button style="margin-top:14px;" onclick="revisarCiclo('${detalhe.id}')">Fechar ciclo e revisar</button>
+      <div id="resultado-revisao"></div>
+    </div>
+  `;
+
+  return html;
+}
+
+async function atualizarStatus(cicloId, acaoId, status) {
+  await api(`/ciclos/${cicloId}/acoes/${acaoId}`, { method: "PATCH", body: JSON.stringify({ status }) });
+}
+
+async function revisarCiclo(cicloId) {
+  const raiox_depois = {};
+  for (const f of FASES) {
+    const campo = { "pós-venda": "posvenda", "negociação": "negociacao" }[f] || f;
+    const valor = document.getElementById(`revisao-${f}`).value;
+    raiox_depois[`score_${campo}`] = valor ? parseFloat(valor) : 5;
+  }
+  const novo_fase_gap = document.getElementById("novo-gap").value;
+
+  try {
+    const resultado = await api(`/ciclos/${cicloId}/revisar`, {
+      method: "POST", body: JSON.stringify({ raiox_depois, novo_fase_gap }),
+    });
+    document.getElementById("resultado-revisao").innerHTML = `
+      <div class="result-box ${resultado.resultado}">
+        <b>Resultado: ${resultado.resultado}</b><br>
+        Score antes: ${resultado.score_antes ?? "—"} → depois: ${resultado.score_depois}<br>
+        Ações executadas: ${resultado.acoes_executadas_pct}%
+        ${resultado.alerta_adesao_gestor ? "<br>⚠️ Poucas ações executadas — sinal de adesão do gestor." : ""}
+      </div>
+      <button onclick="render()">Ver time</button>
+    `;
+  } catch (e) {
+    alert("Erro ao revisar: " + e.message);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
